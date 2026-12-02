@@ -13,7 +13,7 @@ Create a production build with `npm run build`. The GitHub Actions workflow depl
 
 For a project repository, GitHub Pages serves the site at `https://<owner>.github.io/<repository>/`. A repository named `<owner>.github.io` is served at `https://<owner>.github.io/`.
 
-`public/CNAME` configures `rileytrade.com` as the GitHub Pages custom domain. Once the repository is published, point the domain's DNS to GitHub Pages:
+`rileytrade.com` is configured as the GitHub Pages custom domain in the repository settings. Point the domain's DNS to GitHub Pages:
 
 - Add A records for `@` pointing to `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`.
 - Add AAAA records for `@` pointing to `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, and `2606:50c0:8003::153`.
