@@ -1,5 +1,4 @@
 import react from '@vitejs/plugin-react'
-import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,14 +7,7 @@ import { defineConfig } from 'vite'
 
 const sliderImagesDirectory = fileURLToPath(new URL('./public/images/slider/', import.meta.url))
 const supportedImageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp'])
-const [repositoryOwner, repositoryName] = process.env.GITHUB_REPOSITORY?.split('/') ?? []
-const hasCustomDomain = existsSync(fileURLToPath(new URL('./public/CNAME', import.meta.url)))
-const base = process.env.GITHUB_ACTIONS === 'true'
-  && repositoryName
-  && repositoryName !== `${repositoryOwner}.github.io`
-  && !hasCustomDomain
-  ? `/${repositoryName}/`
-  : '/'
+const base = process.env.GITHUB_ACTIONS === 'true' ? './' : '/'
 
 async function listSliderImages() {
   const files = await readdir(sliderImagesDirectory, { withFileTypes: true })
