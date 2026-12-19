@@ -210,7 +210,44 @@ function App() {
   const [language, setLanguage] = useState(getInitialLanguage)
   const [heroSlides, setHeroSlides] = useState([])
   const [activeSlide, setActiveSlide] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [quote, setQuote] = useState({ product: '', quantity: '', destination: '', details: '' })
+  const [quoteFeedback, setQuoteFeedback] = useState('')
   const copy = translations[language]
+
+  const rfq = {
+    en: ['Request a quote', 'Tell us about your product', 'Product / specifications', 'Estimated quantity', 'Destination country', 'Additional details (optional)', 'Prepare email', 'Your email app will open with the details prefilled.', 'Please enter a product and quantity.', 'Explore options'],
+    zh: ['获取采购报价', '描述您的采购需求', '产品名称 / 规格', '预计采购数量', '目的国家 / 地区', '补充要求（选填）', '生成询价邮件', '将打开邮件应用并自动填写需求。', '请填写产品和采购数量。', '探索服务'],
+    ja: ['お見積りを依頼', '製品のご希望', '製品・仕様', '予定数量', '仕向け国', '追加情報（任意）', 'メールで問い合わせ', 'メールアプリで内容を入力します。', '製品と数量を入力してください。', 'サービスを見る'],
+    ko: ['견적 요청', '제품 정보를 알려주세요', '제품 / 사양', '예상 수량', '배송 국가', '추가 정보 (선택)', '이메일 작성', '이메일 앱에서 문의 내용을 확인하세요.', '제품과 수량을 입력하세요.', '서비스 살펴보기'],
+    es: ['Solicitar presupuesto', 'Describe tu producto', 'Producto / especificaciones', 'Cantidad estimada', 'País de destino', 'Detalles adicionales (opcional)', 'Preparar correo', 'Se abrirá tu aplicación de correo.', 'Indica producto y cantidad.', 'Explorar servicios'],
+    fr: ['Demander un devis', 'Décrivez votre produit', 'Produit / caractéristiques', 'Quantité estimée', 'Pays de destination', 'Informations supplémentaires (facultatif)', 'Préparer un e-mail', 'Votre application e-mail va s’ouvrir.', 'Indiquez le produit et la quantité.', 'Découvrir les services'],
+  }[language]
+
+  function sendQuote(event) {
+    event.preventDefault()
+    if (!quote.product.trim() || !quote.quantity.trim()) {
+      setQuoteFeedback(rfq[8])
+      return
+    }
+    const subject = encodeURIComponent('Riley sourcing enquiry — ' + quote.product.trim())
+    const body = encodeURIComponent([
+      'Product / specifications: ' + quote.product.trim(),
+      'Estimated quantity: ' + quote.quantity.trim(),
+      'Destination: ' + (quote.destination.trim() || 'Not specified'),
+      'Other details: ' + (quote.details.trim() || 'Not specified'),
+    ].join('\n'))
+    setQuoteFeedback(rfq[7])
+    window.location.href = 'mailto:contact@rileytrade.com?subject=' + subject + '&body=' + body
+  }
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -262,7 +299,10 @@ function App() {
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        entry.target.classList.toggle('is-visible', entry.isIntersecting)
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
       })
     }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
 
@@ -272,7 +312,7 @@ function App() {
 
   return (
     <>
-      <header className="site-header">
+      <header className={`site-header${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' menu-open' : ''}`}>
         <a className="wordmark header-brand" href="#home" aria-label={copy.homeLabel}>
           <img src={`${import.meta.env.BASE_URL}images/logo-kuan.png`} alt="" />
         </a>
@@ -280,9 +320,13 @@ function App() {
           <span>contact@rileytrade.com</span>
           <span>+86 135 5494 1289</span>
         </div>
-        <nav className="main-nav" aria-label={copy.mainNavigation}>
+        <button className="menu-toggle" type="button" aria-controls="main-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((v) => !v)}>
+          <span /><span /><span />
+        </button>
+        <nav className={`main-nav${menuOpen ? ' is-open' : ''}`} id="main-nav" aria-label={copy.mainNavigation} onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false) }}>
           <a href="#services">{copy.navServices}</a>
           <a href="#process">{copy.navProcess}</a>
+          <a href="#quote">{rfq[0]}</a>
           <a href="#contact">{copy.navContact}</a>
         </nav>
         <label className="language-control">
@@ -303,6 +347,8 @@ function App() {
                 alt=""
                 key={image}
                 fetchPriority={index === 0 ? 'high' : 'auto'}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                decoding="async"
               />
             ))}
           </div>
@@ -312,7 +358,7 @@ function App() {
             <h1 id="hero-title">{copy.heroTitle[0]}<br />{copy.heroTitle[1]}</h1>
             <p>{copy.heroDescription}</p>
             <div className="hero-actions">
-              <a className="button button-light" href="#contact">
+              <a className="button button-light" href="#quote">
                 {copy.heroCta} <ArrowIcon />
               </a>
               <a className="hero-secondary" href="#services">{copy.heroExplore}</a>
@@ -320,6 +366,13 @@ function App() {
           </div>
           <div className="hero-caption page-width">
             <span>{copy.heroCaption}</span>
+            {heroSlides.length > 1 && (
+              <div className="slider-controls" aria-label="Hero images">
+                {heroSlides.map((image, index) => (
+                  <button key={image} type="button" className={activeSlide === index ? 'is-active' : ''} aria-label={`Show image ${index + 1}`} aria-current={activeSlide === index ? 'true' : undefined} onClick={() => setActiveSlide(index)} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -375,6 +428,25 @@ function App() {
           </div>
         </section>
 
+        <section className="quote-section section-space" id="quote">
+          <div className="page-width quote-layout">
+            <div className="quote-intro" data-reveal>
+              <span className="eyebrow">{rfq[0]}</span>
+              <h2>{rfq[1]}</h2>
+              <p>{copy.contactIntro}</p>
+              <a href="mailto:contact@rileytrade.com" className="quote-alternative">contact@rileytrade.com <ArrowIcon /></a>
+            </div>
+            <form className="quote-form" onSubmit={sendQuote} data-reveal>
+              <label>{rfq[2]}<input name="product" value={quote.product} onChange={(event) => setQuote((v) => ({ ...v, product: event.target.value }))} required maxLength={200} /></label>
+              <div className="quote-form-row">
+                <label>{rfq[3]}<input name="quantity" value={quote.quantity} onChange={(event) => setQuote((v) => ({ ...v, quantity: event.target.value }))} required maxLength={100} /></label>
+                <label>{rfq[4]}<input name="destination" value={quote.destination} onChange={(event) => setQuote((v) => ({ ...v, destination: event.target.value }))} maxLength={100} /></label>
+              </div>
+              <label>{rfq[5]}<textarea name="details" rows="4" value={quote.details} onChange={(event) => setQuote((v) => ({ ...v, details: event.target.value }))} maxLength={1500} /></label>
+              <div className="quote-form-actions"><button type="submit" className="button button-dark">{rfq[6]} <ArrowIcon /></button><p role="status">{quoteFeedback}</p></div>
+            </form>
+          </div>
+        </section>
         <section className="contact-section" id="contact">
           <div className="page-width contact-layout">
             <div className="contact-copy" data-reveal>
