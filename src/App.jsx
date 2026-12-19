@@ -279,6 +279,13 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (heroSlides.length > 0) {
+      const preloaded = new Image()
+      preloaded.src = heroSlides[(activeSlide + 1) % heroSlides.length]
+    }
+  }, [activeSlide, heroSlides])
+
+  useEffect(() => {
     if (heroSlides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
 
     const interval = window.setInterval(() => {
